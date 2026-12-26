@@ -38,7 +38,17 @@ Because JSONSchemaBench evaluates pure **structural compliance** (not semantic r
 
 ## Baseline Results (`github_emh`, 1,531 Test Schemas)
 
-*(Populated after verified 2-model live runs at frozen commit.)*
+Full 1,531-sample Inspect AI runs (`Github_easy` 577 + `Github_medium` 586 + `Github_hard` 368; `temperature=0.0`, `num_shots=2`, `draft_mode="draft202012"`; evaluated on identical task code at commit `d464dbd`, `dirty=False`, `0` sample errors, `0` validation timeouts, `0` `max_tokens` truncations):
+
+| Model | `schema_compliance` | SE | `Github_easy` (577) | `Github_medium` (586) | `Github_hard` (368) | `json_validity` | `raw_schema_compliance` | Trivial empty |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `google/gemini-3.5-flash` | **99.2%** | 0.2% | **99.7%** | **99.0%** | **98.9%** | **99.9%** | 43.9% | 0.2% (3) |
+| `openai/gpt-4.1-mini` | **92.3%** | 0.7% | 97.9% | 93.5% | 81.5% | 99.5% | **92.3%** | 0.8% (12) |
+
+Key observations:
+- **Difficulty scaling:** `openai/gpt-4.1-mini` shows a sharp 16.4 pp drop from `Github_easy` (97.9%) to `Github_hard` (81.5%), with 110 schema violations, 7 recursive duplicate-key outputs, and 1 malformed JSON response.
+- **Markdown fence sensitivity:** Even with 2-shot unfenced demonstrations, `google/gemini-3.5-flash` wrapped 55.8% of responses (`854/1,531`) in single Markdown code fences; a raw-only parser (`raw_schema_compliance`) would falsely under-score it at 43.9% vs. 99.2% under single-fence extraction.
+- **No trivial-object gaming:** Only 0.2%–0.8% of completions were trivial empty values (`{}` / `[]` / `null` / `""` / `0`), far below the 32.6% `{}` compliance ceiling.
 
 ## Verification
 
