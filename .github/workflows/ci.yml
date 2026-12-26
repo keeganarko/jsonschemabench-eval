@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+
+      - name: Verify Python Inspect AI package
+        run: |
+          uv sync --locked --group dev --extra providers
+          uv run ruff check
+          uv run mypy
+          uv run pytest -v
+          uvx inspect-evals-lint==0.13.0 --preset single-eval --task jsonschemabench_eval/tasks.py --ignore IEFS005
+
+      - name: Clean-user Inspect eval smoke test
+        run: |
+          SMOKE_LOGS=$(mktemp -d)
+          uv run inspect eval jsonschemabench_eval/tasks.py -T subset=Github_easy --limit 3 --model mockllm/model --display none --log-dir "$SMOKE_LOGS"
+          uv run inspect eval jsonschemabench_eval/jsonschemabench -T subset=Glaiveai2K --limit 2 --model mockllm/model --display none --log-dir "$SMOKE_LOGS"
+          uv run python -c "import glob, sys; from inspect_ai.log import read_eval_log; logs = [read_eval_log(p) for p in sorted(glob.glob(sys.argv[1] + '/*.eval'))]; assert len(logs) == 2 and all(l.status == 'success' for l in logs), [(l.status, l.error) for l in logs]" "$SMOKE_LOGS"

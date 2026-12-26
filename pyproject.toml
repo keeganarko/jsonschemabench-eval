@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jsonschemabench-eval"
+version = "0.1.0"
+description = "Inspect AI evaluation for JSONSchemaBench (arXiv:2501.10868): strict RFC 8259 & Draft 2020-12 structured-output compliance benchmark."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Keegan Choudhury" },
+]
+dependencies = [
+    "datasets>=3.0.0",
+    "inspect-ai>=0.3.100",
+    "jsonschema[format-nongpl]>=4.25.0",
+    "jsonschema-specifications>=2024.10.1",
+    "referencing>=0.35.0",
+]
+
+[project.optional-dependencies]
+providers = [
+    "anthropic>=2.0.0",
+    "google-genai>=1.0.0",
+    "openai>=1.50.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.11.0",
+]
+
+[project.entry-points.inspect_ai]
+jsonschemabench_eval = "jsonschemabench_eval._registry"
+
+[tool.hatch.build.targets.wheel]
+packages = ["jsonschemabench_eval"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+preview = true
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "PLW1514"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S108", "S310", "S603"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["jsonschemabench_eval", "tests"]
+strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["datasets", "datasets.*", "jsonschema", "jsonschema.*", "jsonschema_specifications", "jsonschema_specifications.*", "referencing", "referencing.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
