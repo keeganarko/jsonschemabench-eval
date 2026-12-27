@@ -1,15 +1,24 @@
 # jsonschemabench-eval
 
-**How much of a model’s score comes from the parser?** I ran two models on 1,531 schemas and scored each response twice. The only difference was whether the parser could unwrap a single Markdown code block.
+**Does a JSON response pass the application's parser?** This Inspect AI task grades the same output under two rules. The strict parser takes the entire response as JSON. The second parser also accepts a single Markdown code block that encloses the whole response. Both check the result against the target schema.
 
-| Model | Raw response must be JSON | One code block also allowed |
-| --- | ---: | ---: |
-| Gemini 3.5 Flash | 43.9% | 99.2% |
-| GPT-4.1 mini | 92.3% | 92.3% |
+[Validator](./jsonschemabench_eval/_worker.py) · [Replay code](./jsonschemabench_eval/replay.py) · [Run the evaluation](#quickstart)
 
-The models reverse rank. Gemini wrapped 854 responses in code blocks. Use the raw score for an application that parses the response directly, and the second score if the application removes a single wrapper first.
+## Replaying the original runs
 
-[Check the validation rules](#validation-policy--upstream-bug-fixes) · [Run the evaluation](#quickstart)
+The [submission record](https://github.com/UKGovernmentBEIS/inspect_evals/issues/3068#issuecomment-8101646547) lists two 1,531-sample uploads. It provides filenames only. This repository does not contain those logs or their per-schema scores. The historical model comparison remains unverified. The validator tests exercise code behavior independently.
+
+With the project dependencies installed, run these commands from the repository root. The first command searches the current folder recursively for the two Inspect task IDs. You can pass a different local directory or two file paths.
+
+```bash
+uv run --offline python -m jsonschemabench_eval.replay .
+uv run --offline python -m jsonschemabench_eval.replay . --export paired-scores.json
+uv run --offline python -m jsonschemabench_eval.replay --summary paired-scores.json
+```
+
+The export command requires both successful original runs and regrades their full saved completions locally. It checks the dataset revision, validator draft, model names, matching schemas and per-sample scores. Missing files, timeouts, changed scores or incomplete pairs stop the export. No API key or provider call is needed.
+
+The export contains the dataset revision, model and task IDs, schema IDs and two pass flags per model (raw, then wrapper allowed). The summary command recounts the flags. Only the original logs can support a fresh regrade. Keep full logs private because they may include prompts, responses and runtime details.
 
 ## Task and dataset
 
@@ -48,20 +57,6 @@ Because JSONSchemaBench evaluates pure **structural compliance** (not semantic r
 | `Glaiveai2K` (raw / clean) | 513 / 510 | 1.2% | 0.0% | 0.0% | 0.0% | 0.0% |
 | `Snowplow` | 121 | 48.8% | 0.0% | 0.0% | 0.0% | 0.0% |
 | `Github_trivial` | 134 | 38.1% | 23.9% | 17.2% | 23.9% | 21.6% |
-
-## Baseline Results (`github_emh`, 1,531 Test Schemas)
-
-Full 1,531-sample Inspect AI runs (`Github_easy` 577 + `Github_medium` 586 + `Github_hard` 368; `temperature=0.0`, `num_shots=2`, `draft_mode="draft202012"`; evaluated on identical task code at commit `d464dbd`, `dirty=False`, `0` sample errors, `0` validation timeouts, `0` `max_tokens` truncations):
-
-| Model | `schema_compliance` | SE | `Github_easy` (577) | `Github_medium` (586) | `Github_hard` (368) | `json_validity` | `raw_schema_compliance` | Trivial empty |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `google/gemini-3.5-flash` | **99.2%** | 0.2% | **99.7%** | **99.0%** | **98.9%** | **99.9%** | 43.9% | 0.2% (3) |
-| `openai/gpt-4.1-mini` | **92.3%** | 0.7% | 97.9% | 93.5% | 81.5% | 99.5% | **92.3%** | 0.8% (12) |
-
-Key observations:
-- **Difficulty scaling:** `openai/gpt-4.1-mini` shows a sharp 16.4 pp drop from `Github_easy` (97.9%) to `Github_hard` (81.5%), with 110 schema violations, 7 recursive duplicate-key outputs, and 1 malformed JSON response.
-- **Markdown fence sensitivity:** Even with 2-shot unfenced demonstrations, `google/gemini-3.5-flash` wrapped 55.8% of responses (`854/1,531`) in single Markdown code fences; a raw-only parser (`raw_schema_compliance`) would falsely under-score it at 43.9% vs. 99.2% under single-fence extraction.
-- **No trivial-object gaming:** Only 0.2%–0.8% of completions were trivial empty values (`{}` / `[]` / `null` / `""` / `0`), far below the 32.6% `{}` compliance ceiling.
 
 ## Verification
 
