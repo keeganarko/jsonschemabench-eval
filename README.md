@@ -1,5 +1,18 @@
 # jsonschemabench-eval
 
+**How much of a model’s score comes from the parser?** I ran two models on 1,531 schemas and scored each response twice. The only difference was whether the parser could unwrap a single Markdown code block.
+
+| Model | Raw response must be JSON | One code block also allowed |
+| --- | ---: | ---: |
+| Gemini 3.5 Flash | 43.9% | 99.2% |
+| GPT-4.1 mini | 92.3% | 92.3% |
+
+The models reverse rank. Gemini wrapped 854 responses in code blocks. Use the raw score for an application that parses the response directly, and the second score if the application removes a single wrapper first.
+
+[Check the validation rules](#validation-policy--upstream-bug-fixes) · [Run the evaluation](#quickstart)
+
+## Task and dataset
+
 [Inspect AI](https://inspect.aisi.org.uk/) evaluation for **JSONSchemaBench** ([arXiv:2501.10868v3](https://arxiv.org/abs/2501.10868v3), Geng et al., EPFL / Microsoft Guidance AI), pinned to [`epfl-dlab/JSONSchemaBench@5bd0f464`](https://huggingface.co/datasets/epfl-dlab/JSONSchemaBench/tree/5bd0f4640badc6f3f02df796421d21cb0ca0b141) (MIT License).
 
 > **Scope note:** This task (`jsonschemabench_eval`, `v0.1.0`) implements the paper's **LM-only (unconstrained) coverage** setting — evaluating an LLM's native ability to generate JSON conforming to complex real-world JSON schemas from prompt alone. It does **not** benchmark constrained-decoding grammar compilation speed (GCT/TPOT) or provider `response_schema` compilers. By default, `subset="github_emh"` runs `Github_easy` (`577`), `Github_medium` (`586`), and `Github_hard` (`368`) = **1,531 test schemas** (max `55.6 KB`; max `6,091` full-prompt `o200k_base` tokens including 2-shot demonstrations; recommended context `>= 16K` tokens), matching EPFL's official LLM leaderboard and EleutherAI `lm-evaluation-harness`. All 10 named subsets plus `"context_safe"` (`2,296` clean) and `"all"` (`2,852` clean / `2,855` raw) are selectable via `-T subset=...`.
